@@ -122,6 +122,17 @@ test("a translated API reference page stays out of search results in favor of th
     /<meta name="robots" content="noindex, follow"\/>/,
   );
   assert.doesNotMatch(await page(operation), /<meta name="robots"/);
+  // Neither language of a reference page declares the other as its translation.
+  for (const path of [operation, `zh-CN/${operation}`])
+    assert.doesNotMatch(await page(path), /og:locale:alternate|hrefLang=/);
+  assert.match(
+    await page("zh-CN/a13n-service/"),
+    /<meta property="og:locale:alternate" content="en_US"\/>/,
+  );
+  assert.match(
+    await page(operation),
+    /<meta name="twitter:card" content="summary_large_image"\/>/,
+  );
   assert.doesNotMatch(await page("zh-CN/a13n-service/"), /<meta name="robots"/);
   assert.ok(sitemap.includes(`<loc>https://a13n.dev/docs/${operation}</loc>`));
   assert.ok(!sitemap.includes(`/docs/zh-CN/${operation}`));

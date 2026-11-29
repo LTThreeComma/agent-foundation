@@ -102,12 +102,23 @@ function metadataTitle(page: SourcePage, locale: Locale) {
   return page.data.title;
 }
 
-/** Operations whose OpenAPI entry has no description are described by their endpoint. */
+/**
+ * Operations and webhooks whose OpenAPI entry has no description are described by their
+ * endpoint or webhook name.
+ */
 function metadataDescription(page: SourcePage, locale: Locale) {
   if (page.data.description || page.type !== "openapi")
     return page.data.description;
-  const [operation] = page.data.getOpenAPIPageProps().operations ?? [];
-  if (!operation) return undefined;
+  const props = page.data.getOpenAPIPageProps();
+  const [operation] = props.operations ?? [];
+  if (!operation) {
+    const [webhook] = props.webhooks ?? [];
+    if (!webhook) return undefined;
+    const delivery = `${webhook.method.toUpperCase()} ${webhook.name}`;
+    return locale === "zh-CN"
+      ? `${page.data.title}：a13n Service 的 ${delivery} Webhook 参考，包含请求载荷结构与示例。`
+      : `${page.data.title}: reference for the ${delivery} webhook of a13n Service, with payload schemas and examples.`;
+  }
   const endpoint = `${operation.method.toUpperCase()} ${operation.path}`;
   return locale === "zh-CN"
     ? `${page.data.title}：a13n Service HTTP API 的 ${endpoint} 接口参考，包含请求参数、响应结构与调用示例。`
@@ -144,10 +155,15 @@ export function pageMetadata(slug: string[], locale: Locale): Metadata {
       description,
       url: page.url,
       locale: locale === "zh-CN" ? "zh_CN" : "en_US",
-      alternateLocale: locale === "zh-CN" ? "en_US" : "zh_CN",
+      alternateLocale: reference
+        ? undefined
+        : locale === "zh-CN"
+          ? "en_US"
+          : "zh_CN",
     },
     twitter: {
-      card: "summary",
+      // The preview image is wide; a plain summary card crops it to a square.
+      card: "summary_large_image",
       title: `${title} | ${site.name}`,
       description,
     },
